@@ -11,6 +11,12 @@ body,
 
 #app {
   display: block;
+  touch-action: none;
+  cursor: grab;
+}
+
+#app.is-orbiting {
+  cursor: grabbing;
 }
 
 .boot-error {

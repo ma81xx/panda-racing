@@ -21,6 +21,11 @@ const CAM_HEIGHT = 5.5;
 const CAM_SMOOTH_TIME = 0.18;
 const CAM_COLLISION_MARGIN = 0.4;
 const CAM_MIN_DISTANCE = 1.2;
+const CAM_ORBIT_RECENTER_DELAY = 2;
+const CAM_ORBIT_RECENTER = 0.55;
+const CAM_ORBIT_PITCH_MIN = -0.35;
+const CAM_ORBIT_PITCH_MAX = 0.85;
+const CAM_ORBIT_SNAP = 0.001;
 const MAX_DELTA = 0.1;
 const SPAWN_CLEARANCE = 0.58;
 
@@ -101,6 +106,9 @@ async function bootstrap() {
   let shake = 0;
   let dustAccum = 0;
   let fpsSmoothed = 60;
+  let orbitYaw = 0;
+  let orbitPitch = 0;
+  let orbitIdle = 0;
 
   let progressPts = new Float32Array((PROGRESS_SAMPLES + 1) * 3);
   let progressSample = -1;
@@ -299,6 +307,10 @@ async function bootstrap() {
       paused = !paused;
       if (pauseOverlay) pauseOverlay.hidden = !paused;
       audio.setPaused(paused);
+      orbitYaw = 0;
+      orbitPitch = 0;
+      orbitIdle = 0;
+      input.resetOrbit();
     } else if (event.code === 'KeyR') {
       respawn();
     }
@@ -405,6 +417,10 @@ async function bootstrap() {
     chaseTarget.set(t.x, t.y + tmpUp.y, t.z);
     cameraVel.set(0, 0, 0);
     smoothedVelocity.set(0, 0, 0);
+    orbitYaw = 0;
+    orbitPitch = 0;
+    orbitIdle = 0;
+    input.resetOrbit();
     shake = 0;
     camera.fov = CAM_BASE_FOV;
     camera.position.copy(chasePosition);
@@ -417,14 +433,46 @@ async function bootstrap() {
     const car = vehicle.group;
     const speed = Math.abs(vehicle.state.speed);
 
+    const orbitDelta = input.consumeOrbit();
+    if (orbitDelta) {
+      orbitYaw += orbitDelta.yaw;
+      orbitPitch = THREE.MathUtils.clamp(
+        orbitPitch + orbitDelta.pitch,
+        CAM_ORBIT_PITCH_MIN,
+        CAM_ORBIT_PITCH_MAX
+      );
+      orbitIdle = 0;
+    }
+    if (input.orbitActive) {
+      orbitIdle = 0;
+    } else {
+      orbitIdle += delta;
+      if (orbitIdle >= CAM_ORBIT_RECENTER_DELAY) {
+        const recenter = 1 - Math.exp(-delta / CAM_ORBIT_RECENTER);
+        orbitYaw += (0 - orbitYaw) * recenter;
+        orbitPitch += (0 - orbitPitch) * recenter;
+        if (Math.abs(orbitYaw) < CAM_ORBIT_SNAP) orbitYaw = 0;
+        if (Math.abs(orbitPitch) < CAM_ORBIT_SNAP) orbitPitch = 0;
+      }
+    }
+
     camForward.set(0, 0, 1).applyQuaternion(car.quaternion);
     camForward.y = 0;
     if (camForward.lengthSq() < 1e-4) camForward.set(0, 0, 1);
     camForward.normalize();
 
+    if (orbitYaw !== 0) {
+      const cos = Math.cos(orbitYaw);
+      const sin = Math.sin(orbitYaw);
+      const fx = camForward.x * cos + camForward.z * sin;
+      const fz = -camForward.x * sin + camForward.z * cos;
+      camForward.x = fx;
+      camForward.z = fz;
+    }
+
     const distance = CAM_DISTANCE + Math.min(speed, 35) * 0.06;
     desiredPosition.copy(car.position).addScaledVector(camForward, -distance);
-    desiredPosition.y += CAM_HEIGHT;
+    desiredPosition.y += CAM_HEIGHT + Math.tan(orbitPitch) * distance;
 
     const lin = vehicle.body.linvel();
     tmpVelocity.set(lin.x, 0, lin.z);

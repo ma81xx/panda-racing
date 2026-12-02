@@ -11,6 +11,8 @@ const STICK_DEADZONE = 0.12;
 const STICK_EXPO = 1.25;
 const STEER_DEADZONE = 0.05;
 const STEER_EXPO = 1.15;
+const ORBIT_YAW_SENSITIVITY = 0.009;
+const ORBIT_PITCH_SENSITIVITY = 0.006;
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -92,6 +94,66 @@ function createSteerStrip() {
   };
 }
 
+function createCameraOrbit(canvas) {
+  if (!canvas) {
+    return { active: false, consume() { return null; }, reset() {} };
+  }
+
+  let pointerId = null;
+  let lastX = 0;
+  let lastY = 0;
+  let pendingYaw = 0;
+  let pendingPitch = 0;
+
+  const reset = () => {
+    pointerId = null;
+    pendingYaw = 0;
+    pendingPitch = 0;
+    canvas.classList.remove('is-orbiting');
+  };
+
+  canvas.addEventListener('pointerdown', (event) => {
+    if (pointerId !== null || event.target !== canvas) return;
+    event.preventDefault();
+    pointerId = event.pointerId;
+    lastX = event.clientX;
+    lastY = event.clientY;
+    canvas.setPointerCapture(event.pointerId);
+    canvas.classList.add('is-orbiting');
+  });
+
+  canvas.addEventListener('pointermove', (event) => {
+    if (event.pointerId !== pointerId) return;
+    event.preventDefault();
+    const dx = event.clientX - lastX;
+    const dy = event.clientY - lastY;
+    lastX = event.clientX;
+    lastY = event.clientY;
+    pendingYaw -= dx * ORBIT_YAW_SENSITIVITY;
+    pendingPitch += dy * ORBIT_PITCH_SENSITIVITY;
+  });
+
+  const release = (event) => {
+    if (event.pointerId !== pointerId) return;
+    reset();
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('lostpointercapture', release);
+
+  return {
+    get active() { return pointerId !== null; },
+    consume() {
+      if (pendingYaw === 0 && pendingPitch === 0) return null;
+      const delta = { yaw: pendingYaw, pitch: pendingPitch };
+      pendingYaw = 0;
+      pendingPitch = 0;
+      return delta;
+    },
+    reset
+  };
+}
+
 function createGamepad() {
   const state = { steer: 0, throttle: 0, brake: 0, handbrake: false };
 
@@ -139,12 +201,14 @@ export function createInput() {
   const pressedControls = new Set();
   const steerStrip = createSteerStrip();
   const gamepad = createGamepad();
+  const orbit = createCameraOrbit(document.querySelector('#app'));
   const isPressed = (action) => pressedControls.has(action) || ACTIONS[action].some((code) => pressedKeys.has(code));
 
   function clearTransientState() {
     pressedKeys.clear();
     pressedControls.clear();
     steerStrip.reset();
+    orbit.reset();
     document.querySelectorAll('[data-control].is-pressed').forEach((button) => {
       button.classList.remove('is-pressed');
     });
@@ -198,6 +262,9 @@ export function createInput() {
       return (isPressed('steerLeft') ? 1 : 0) - (isPressed('steerRight') ? 1 : 0);
     },
     get handbrake() { return isPressed('handbrake') || gamepad.state.handbrake; },
-    get braking() { return Math.max(isPressed('reverse') ? 1 : 0, gamepad.state.brake); }
+    get braking() { return Math.max(isPressed('reverse') ? 1 : 0, gamepad.state.brake); },
+    get orbitActive() { return orbit.active; },
+    consumeOrbit: orbit.consume,
+    resetOrbit: orbit.reset
   };
 }
