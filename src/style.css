@@ -166,6 +166,27 @@ body,
   box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
 }
 
+.hud__speed {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 5.2rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.hud__speed span:first-child {
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.hud__speed-unit {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+}
+
 .hud__progress {
   position: absolute;
   top: 0;
@@ -217,7 +238,19 @@ body,
   }
 
   .hud__rpm {
-    width: 150px;
+    width: 110px;
+  }
+
+  .hud__speed {
+    min-width: 4.2rem;
+  }
+
+  .hud__speed span:first-child {
+    font-size: 1.35rem;
+  }
+
+  .hud__speed-unit {
+    font-size: 0.62rem;
   }
 }
 

@@ -18,6 +18,7 @@ export function createHud(curve) {
     <div class="hud__cluster">
       <div class="hud__gear" data-hud="gear">N</div>
       <div class="hud__rpm"><div class="hud__rpm-fill" data-hud="rpm"></div></div>
+      <div class="hud__speed"><span data-hud="speed">0</span><span class="hud__speed-unit">km/h</span></div>
     </div>
     <div class="hud__progress"><div class="hud__progress-fill" data-hud="progress"></div></div>
     <canvas class="hud__minimap" width="160" height="160"></canvas>
@@ -32,7 +33,8 @@ export function createHud(curve) {
     best: root.querySelector('[data-hud="best"]'),
     progress: root.querySelector('[data-hud="progress"]'),
     gear: root.querySelector('[data-hud="gear"]'),
-    rpm: root.querySelector('[data-hud="rpm"]')
+    rpm: root.querySelector('[data-hud="rpm"]'),
+    speed: root.querySelector('[data-hud="speed"]')
   };
 
   const canvas = root.querySelector('.hud__minimap');
@@ -112,7 +114,7 @@ export function createHud(curve) {
       lastFps = now;
       el.fps.textContent = `${Math.round(fps)} FPS`;
     },
-    update({ lap, time, best, progress, pos, gear, rpm, redline }) {
+    update({ lap, time, best, progress, pos, gear, rpm, redline, speed }) {
       const red = redline || 7200;
       const pct = Math.min(Math.max(rpm / red, 0), 1);
       el.progress.style.transform = `scaleX(${progress})`;
@@ -135,6 +137,7 @@ export function createHud(curve) {
       el.lap.textContent = String(lap);
       el.time.textContent = fmtTime(time);
       el.best.textContent = best == null ? '\u2014' : fmtTime(best);
+      el.speed.textContent = String(Math.round(Math.abs(speed ?? 0) * 3.6));
       const gearText = gear === 0 ? 'N' : gear < 0 ? 'R' : String(gear);
       if (gearText !== lastGear) {
         el.gear.textContent = gearText;

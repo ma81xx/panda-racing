@@ -1,4 +1,50 @@
 export const VEHICLE_MODELS = {
+  lancia037: {
+    label: 'Lancia 037 Rally',
+    url: 'models/lancia-037.glb',
+    config: {
+      label: 'Lancia 037',
+      targetWidth: null,
+      brakeLightMaterial: 'BrakeLight',
+      reverseLightMaterial: 'ReverseLight',
+      collider: {
+        halfExtents: [0.925, 0.45, 1.9475],
+        offset: [0, 0.05, 0],
+        density: 148
+      },
+      tuning: {
+        suspensionRestLength: 0.5,
+        suspensionStiffness: 34,
+        maxSuspensionTravel: 0.45,
+        dampingCompression: 8,
+        dampingRelaxation: 10,
+        frictionSlip: 1.05,
+        frontGrip: 0.95,
+        rearGrip: 1.28,
+        offRoadGrip: 0.55,
+        maxSteer: 0.5,
+        highSpeedSteer: 0.23,
+        steerSpeed: 9,
+        steerReturn: 28,
+        brakeForce: 20,
+        handbrakeForce: 18,
+        throttleRampUp: 0.32,
+        throttleRampDown: 0.08,
+        tractionControl: 0.9,
+        maxTorque: 320,
+        idleRPM: 1000,
+        redlineRPM: 8500,
+        upshiftRPM: 8000,
+        downshiftRPM: 3500,
+        finalDrive: 4.1,
+        engineBrakeTorque: 26,
+        gearRatios: [3.5, 2.28, 1.65, 1.26, 1.0],
+        reverseRatio: 3.6,
+        frontDrive: 0,
+        rearDrive: 1
+      }
+    }
+  },
   lancer: {
     label: 'Mitsubishi Lancer Evo IX',
     url: 'models/mitsubishi-lancer-evo9.glb',

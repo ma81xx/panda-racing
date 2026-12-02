@@ -63,7 +63,7 @@ async function bootstrap() {
   }));
   const gui = new GUI({ title: 'Panda Racing Debug' });
   gui.close();
-  const settings = { seed: 1337, model: 'lancer', audio: true, chassisTransparent: false, regenerate: () => resetWorld(settings.seed) };
+  const settings = { seed: 1337, model: 'lancia037', audio: true, chassisTransparent: false, regenerate: () => resetWorld(settings.seed) };
   gui.add(settings, 'seed', 1, 999999, 1);
   gui.add(settings, 'model', Object.fromEntries(
     Object.entries(VEHICLE_MODELS).map(([key, model]) => [model.label, key])
@@ -568,7 +568,8 @@ async function bootstrap() {
       pos: vehicle.body.translation(),
       gear: vehicle.state.gear,
       rpm: vehicle.state.rpm,
-      redline: vehicle.state.redline
+      redline: vehicle.state.redline,
+      speed: vehicle.state.speed
     });
     shake *= Math.exp(-delta * 4.8);
     if (shake < 0.001) shake = 0;

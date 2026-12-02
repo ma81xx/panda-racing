@@ -339,6 +339,7 @@ export function createVehicle(scene, physics, start, tangent, gltfScene, collide
     reverseRatio: 6.0,
     frontDrive: 1.0,
     rearDrive: 0.0,
+    tractionControl: 0,
     ...(config.tuning ?? {})
   };
   tuning.wheelRadius = wheelRadiusAvg;
@@ -645,7 +646,16 @@ export function createVehicle(scene, physics, start, tangent, gltfScene, collide
       const serviceBrake = braking ? input.braking * tuning.brakeForce * gripScale : 0;
       const handbrake = input.handbrake && i >= 2 ? tuning.handbrakeForce * gripScale : serviceBrake;
       const driveShare = i < 2 ? tuning.frontDrive : tuning.rearDrive;
-      controller.setWheelEngineForce(i, driveForce * driveShare * 0.5);
+      let wheelEngineForce = driveForce * driveShare * 0.5;
+      if (tuning.tractionControl > 0 && driveShare > 0 && Math.abs(wheelEngineForce) > 0.01) {
+        const suspensionForce = controller.wheelSuspensionForce(i);
+        if (suspensionForce != null && suspensionForce > 0) {
+          const gripForce = suspensionForce * slipForSurface(i, appliedSurface[i]);
+          const cap = Math.max(gripForce * tuning.tractionControl, 1);
+          if (Math.abs(wheelEngineForce) > cap) wheelEngineForce = Math.sign(wheelEngineForce) * cap;
+        }
+      }
+      controller.setWheelEngineForce(i, wheelEngineForce);
       controller.setWheelBrake(i, handbrake);
       controller.setWheelSteering(i, i < 2 ? currentSteer : 0);
     }
@@ -724,6 +734,7 @@ export function createVehicle(scene, physics, start, tangent, gltfScene, collide
     f.add(tuning, 'steerReturn', 2, 60, 0.5).name('rientro sterzo');
     f.add(tuning, 'brakeForce', 0, 90, 1).name('freno');
     f.add(tuning, 'handbrakeForce', 0, 120, 1).name('freno a mano');
+    f.add(tuning, 'tractionControl', 0, 1, 0.05).name('controllo trazione');
     f.add(tuning, 'engineBrakeTorque', 0, 60, 1).name('freno motore');
     f.add(tuning, 'rollingResistance', 0, 0.05, 0.005).name('rotolamento asfalto');
     f.add(tuning, 'dirtRollingResistance', 0, 0.2, 0.005).name('rotolamento terra');
